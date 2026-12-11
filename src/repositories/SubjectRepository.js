@@ -50,4 +50,9 @@ export class SubjectRepository {
         return await this.prisma.subject.deleteMany();
     }
 
+    async reset() {
+        // Vide la table et remet le compteur d'id a 1.
+        return await this.prisma.$executeRawUnsafe('TRUNCATE TABLE "Subject" RESTART IDENTITY;');
+    }
+
 }

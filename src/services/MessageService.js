@@ -15,8 +15,9 @@ export class MessageService {
 
     async createMessage(message) {
         try {
-            await this.messageRepository.create(message);
-            return await this.messageRepository.findAll()[-1];
+            // Pas d'id : il est attribue par la base (autoincrement).
+            const { title, content } = message;
+            return await this.messageRepository.create({ title, content });
         } catch (error) {
             throw new Error(`Echec de la creation du message de titre : ${message.title}`);
         }
@@ -81,5 +82,9 @@ export class MessageService {
 
     async clear() {
         await this.messageRepository.deleteAll();
+    }
+
+    async reset() {
+        await this.messageRepository.reset();
     }
 }

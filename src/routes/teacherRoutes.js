@@ -1,33 +1,13 @@
 import { Router } from "express";
-import { init } from "../app.js";
+import { initTeacher } from "../data/seed.js";
 
 export function teacherRouter(service) {
     const router = Router();
 
-    router.get("/about", (req, res) => {
-        res.send("About");
-    });
-
-    router.get("/status", (req, res) => {
-        res.status(200).json({
-            "status": "OK"
-        });
-    });
-
-    router.get("/api", (req, res) => {
-        res.status(200).json({
-            "/": "Route Home",
-            "/teachers": "Liste des teachers.",
-            "/teachers/:id": "Teacher d'id ':id'.",
-            "/about": "About.",
-            "/status": "Status de la connexion."
-        });
-    });
-
     router.get("/init", async (req, res) => {
         try {
-            await init(service);
-            res.status(200).json({ message: "Le tableau compte : " + await service.count() + " element(s)." });
+            await initTeacher(service);
+            res.status(200).json({ message: "La bd compte : " + await service.count() + " teacher(s)." });
         } catch (error) {
             console.error(error.message);
             res.status(500).json({ error: error.message });

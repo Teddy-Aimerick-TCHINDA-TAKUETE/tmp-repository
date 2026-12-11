@@ -51,4 +51,10 @@ export class TeacherRepository {
         return await this.prisma.teacher.deleteMany();
     }
 
+    async reset() {
+        // Vide la table et remet le compteur d'id a 1.
+        // CASCADE vide aussi "Subject" (cle etrangere) et remet son compteur a 1.
+        return await this.prisma.$executeRawUnsafe('TRUNCATE TABLE "Teacher" RESTART IDENTITY CASCADE;');
+    }
+
 }

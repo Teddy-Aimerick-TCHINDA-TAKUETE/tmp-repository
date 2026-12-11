@@ -21,15 +21,13 @@ export class TeacherService {
         if ((await this.existsByEmail(teacher.email))) {
             throw new Error(`Echec de la creation du teacher d'email : ${teacher.email}`);
         }
+        // Pas d'id : il est attribue par la base (autoincrement).
         const data = {
             nom: teacher.nom,
             prenom: teacher.prenom,
             email: teacher.email,
             bureau: teacher.bureau,
         };
-        if (teacher.id !== null && teacher.id !== undefined) {
-            data.id = teacher.id;
-        }
         if (Array.isArray(teacher.subjects) && teacher.subjects.length > 0) {
             data.subjects = {
                 create: teacher.subjects.map(({ code, title, hours, description, }) => ({
@@ -71,6 +69,14 @@ export class TeacherService {
         return await this.teacherRepository.findById(id);
     }
 
+    async loadTeacherByEmail(email) {
+        const teacher = await this.teacherRepository.findByEmail(email);
+        if (!teacher) {
+            throw new Error(`Echec du chargement du teacher d'email : ${email}`);
+        }
+        return teacher;
+    }
+
     async fichierExiste() {
         try {
             await access(this.chemin, constants.F_OK);
@@ -103,5 +109,9 @@ export class TeacherService {
 
     async clear() {
         await this.teacherRepository.deleteAll();
+    }
+
+    async reset() {
+        await this.teacherRepository.reset();
     }
 }

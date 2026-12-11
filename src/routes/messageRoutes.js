@@ -1,37 +1,17 @@
 import { Router } from "express";
-// import { reset } from "../app.js";
+import { initMessages } from "../data/seed.js";
 
 export function messageRouter(service) {
     const router = Router();
 
-    router.get("/about", (req, res) => {
-        res.send("About");
-    });
-
-    router.get("/status", (req, res) => {
-        res.status(200).json({
-            "status": "OK"
-        });
-    });
-
-    router.get("/api", (req, res) => {
-        res.status(200).json({
-            "/": "Route Home",
-            "/messages": "Liste des messages.",
-            "/messages/:id": "Message d'id ':id'.",
-            "/about": "About.",
-            "/status": "Status de la connexion."
-        });
-    });
-
     router.get("/init", async (req, res) => {
-        // try {
-        //     await reset(service);
-        //     res.status(200).json({ message: "Le tableau compte : " + await service.count() + " element(s)." });
-        // } catch (error) {
-        //     console.error(error.message);
-        //     res.status(500).json({ error: error.message });
-        // }
+        try {
+            await initMessages(service);
+            res.status(200).json({ message: "La bd compte : " + await service.count() + " message(s)." });
+        } catch (error) {
+            console.error(error.message);
+            res.status(500).json({ error: error.message });
+        }
     });
 
     router.get("/export", async (req, res) => {

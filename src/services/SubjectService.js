@@ -21,8 +21,9 @@ export class SubjectService {
         if ((await this.existsByCode(subject.code))) {
             throw new Error(`Echec de la creation du subject de code : ${subject.code}`);
         }
-        await this.subjectRepository.create(subject);
-        return await this.subjectRepository.findByCode(subject.code);
+        // Pas d'id : il est attribue par la base (autoincrement).
+        const { code, title, hours, description, teacherId } = subject;
+        return await this.subjectRepository.create({ code, title, hours, description, teacherId });
     }
 
     async deleteSubject(id) {
@@ -84,5 +85,9 @@ export class SubjectService {
 
     async clear() {
         await this.subjectRepository.deleteAll();
+    }
+
+    async reset() {
+        await this.subjectRepository.reset();
     }
 }

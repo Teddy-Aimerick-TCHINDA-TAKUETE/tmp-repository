@@ -42,4 +42,9 @@ export class MessageRepository {
         return await this.prisma.message.deleteMany();
     }
 
+    async reset() {
+        // Vide la table et remet le compteur d'id a 1.
+        return await this.prisma.$executeRawUnsafe('TRUNCATE TABLE "Message" RESTART IDENTITY;');
+    }
+
 }

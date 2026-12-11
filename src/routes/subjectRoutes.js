@@ -1,37 +1,17 @@
 import { Router } from "express";
-// import { reset } from "../app.js";
+import { initSubjects } from "../data/seed.js";
 
-export function subjectRouter(service) {
+export function subjectRouter(service, teacherservice) {
     const router = Router();
 
-    router.get("/about", (req, res) => {
-        res.send("About");
-    });
-
-    router.get("/status", (req, res) => {
-        res.status(200).json({
-            "status": "OK"
-        });
-    });
-
-    router.get("/api", (req, res) => {
-        res.status(200).json({
-            "/": "Route Home",
-            "/subjects": "Liste des subjects.",
-            "/subjects/:id": "Subject d'id ':id'.",
-            "/about": "About.",
-            "/status": "Status de la connexion."
-        });
-    });
-
     router.get("/init", async (req, res) => {
-        // try {
-        //     await reset(service);
-        //     res.status(200).json({ message: "Le tableau compte : " + await service.count() + " element(s)." });
-        // } catch (error) {
-        //     console.error(error.message);
-        //     res.status(500).json({ error: error.message });
-        // }
+        try {
+            await initSubjects(service, teacherservice);
+            res.status(200).json({ message: "La bd compte : " + await service.count() + " subject(s)." });
+        } catch (error) {
+            console.error(error.message);
+            res.status(500).json({ error: error.message });
+        }
     });
 
     router.get("/export", async (req, res) => {

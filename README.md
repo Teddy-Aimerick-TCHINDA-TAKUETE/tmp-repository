@@ -78,6 +78,24 @@ curl http://localhost:3000
 # Bienvenue sur TMP API
 ```
 
+### Données de démonstration
+
+Au démarrage, `src/app.js` vide la base puis la remplit avec les données de `src/data/seed.js` :
+
+| Fonction | Contenu |
+| --- | --- |
+| `initTeacher(teacherservice)` | 15 enseignants |
+| `initSubjects(subjectservice, teacherservice)` | 12 matières, chacune rattachée à un enseignant par son email |
+| `initMessages(messageservice)` | 8 messages |
+
+Avec `npm start` (`node --watch`), cette réinitialisation a lieu **à chaque sauvegarde d'un fichier**. Pour garder les données entre deux redémarrages, commentez les trois appels dans `src/app.js` et utilisez plutôt les routes `/teachers/init`, `/subjects/init` et `/messages/init`.
+
+> L'ordre compte : `initTeacher` vide aussi les matières (suppression en cascade) et `initSubjects` a besoin des enseignants. Lancez toujours les enseignants en premier.
+
+> Les `id` ne sont jamais fixés par le code : PostgreSQL les attribue (`autoincrement`). Forcer un id ne fait pas avancer le compteur de la base, et les créations suivantes échoueraient sur un id déjà pris.
+>
+> Chaque init commence par `reset()`, qui exécute `TRUNCATE TABLE ... RESTART IDENTITY` : la table est vidée **et son compteur repart à 1**. Après un init, les ids sont donc toujours 1 à 15 (teachers), 1 à 12 (subjects) et 1 à 8 (messages). Les routes `/clear` utilisent `deleteMany()` : elles vident la table sans remettre le compteur à zéro.
+
 > **Port 3000 déjà utilisé ?** D'autres programmes peuvent occuper ce port (par exemple l'extension VS Code *IBM Db2 for z/OS*, qui y lance un serveur Java). Les requêtes restent alors bloquées. Pour savoir qui l'utilise : `Get-NetTCPConnection -LocalPort 3000` (PowerShell) ou `netstat -ano | findstr :3000`. Sinon, changez `PORT` dans `src/app.js`.
 
 ### Outils Prisma utiles
@@ -103,7 +121,9 @@ tmp-backend/
 │   ├── routes/                # routeurs Express par ressource
 │   ├── services/              # logique métier et règles de validation
 │   ├── repositories/          # accès à la base via Prisma
-│   └── data/                  # fichiers JSON d'import / export
+│   └── data/
+│       ├── seed.js            # données de démonstration (initTeacher, initSubjects, initMessages)
+│       └── *.json             # fichiers d'import / export
 ├── cours/                     # supports des séances
 ├── .env                       # DATABASE_URL (non versionné)
 └── package.json
@@ -135,6 +155,7 @@ Chaque couche a une seule responsabilité (séance 5) : les routes ne parlent ja
 | Routes | `homeRoutes.js`, `teacherRoutes.js`, `subjectRoutes.js`, `messageRoutes.js` | Exposer les endpoints HTTP |
 | Services | `TeacherService.js`, `SubjectService.js`, `MessageService.js` | Valider, orchestrer, importer / exporter en JSON |
 | Repositories | `TeacherRepository.js`, `SubjectRepository.js`, `MessageRepository.js` | Accès à la base |
+| Données | `data/seed.js` | Remplir la base avec les données de démonstration |
 | Historique | `TeacherManager.js`, `app_old.js`, `config.js` | Version « en mémoire » des séances 1 à 8, conservée pour référence |
 
 ---
@@ -170,7 +191,7 @@ Teacher 1 ──────< N Subject          Message (indépendant)
 | GET | `/` | Message de bienvenue |
 | GET | `/about` | Page « About » |
 | GET | `/status` | `{ "status": "OK" }` |
-| GET | `/api` | `{ "api": "OK" }` |
+| GET | `/api` | Liste de toutes les routes de l'API, regroupées par ressource |
 
 ### Teachers — `/teachers`
 
@@ -183,10 +204,9 @@ Teacher 1 ──────< N Subject          Message (indépendant)
 | POST | `/teachers` | Créer un enseignant (refusé si l'email existe déjà) |
 | PUT | `/teachers/:id` | Modifier un enseignant |
 | DELETE | `/teachers/:id` | Supprimer un enseignant (et ses matières) |
-| GET | `/teachers/init` | Insérer les 15 enseignants de démonstration |
+| GET | `/teachers/init` | Vider puis insérer les 15 enseignants de démonstration (supprime aussi les matières) |
 | GET | `/teachers/clear` | Vider la table |
 | GET | `/teachers/export` | Exporter la table dans `src/data/teachers.json` |
-| GET | `/teachers/api` | Liste des routes de la ressource |
 
 Exemple de corps pour `POST /teachers` (le champ `subjects` est facultatif) :
 
@@ -211,6 +231,7 @@ Exemple de corps pour `POST /teachers` (le champ `subjects` est facultatif) :
 | POST | `/subjects` | Créer une matière (refusé si le code existe déjà) |
 | PUT | `/subjects/:id` | Modifier une matière |
 | DELETE | `/subjects/:id` | Supprimer une matière |
+| GET | `/subjects/init` | Vider puis insérer les 12 matières de démonstration (enseignants requis) |
 | GET | `/subjects/clear` | Vider la table |
 | GET | `/subjects/export` | Exporter dans `src/data/subjects.json` |
 
@@ -227,6 +248,7 @@ Exemple de corps pour `POST /teachers` (le champ `subjects` est facultatif) :
 | POST | `/messages` | Publier un message |
 | PUT | `/messages/:id` | Modifier un message |
 | DELETE | `/messages/:id` | Supprimer un message |
+| GET | `/messages/init` | Vider puis insérer les 8 messages de démonstration |
 | GET | `/messages/clear` | Vider la table |
 | GET | `/messages/export` | Exporter dans `src/data/messages.json` |
 
