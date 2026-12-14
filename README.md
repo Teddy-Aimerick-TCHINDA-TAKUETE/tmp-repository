@@ -4,7 +4,7 @@ API REST de la **Teacher Management Platform (TMP)**, le projet fil rouge du mod
 
 TMP centralise les informations d'une équipe pédagogique (enseignants, matières, messages internes) pour remplacer les fichiers Excel, e-mails et documents éparpillés.
 
-Ce dépôt correspond à l'état du projet à la fin de la **séance 14** : une API Express connectée à une base PostgreSQL via Prisma, organisée en couches Routes → Services → Repositories.
+L'API Express est connectée à une base PostgreSQL via Prisma et organisée en couches Routes → Services → Repositories (séances 1 à 14). Le passage à **MongoDB avec Mongoose** est en cours (séances 16-17) : la connexion et les schémas sont en place, mais les repositories utilisent encore Prisma. Une première version des routes d'**authentification** est aussi présente, en attendant JWT (séances 18-19).
 
 ---
 
@@ -17,7 +17,7 @@ Ce dépôt correspond à l'état du projet à la fin de la **séance 14** : une 
 5. [Modèle de données](#modèle-de-données)
 6. [Routes de l'API](#routes-de-lapi)
 7. [Tester l'API](#tester-lapi)
-8. [Parcours des séances 1 à 14](#parcours-des-séances-1-à-14)
+8. [Parcours des séances](#parcours-des-séances)
 
 ---
 
@@ -30,6 +30,9 @@ Ce dépôt correspond à l'état du projet à la fin de la **séance 14** : une 
 | **Express 5** | Serveur HTTP et routage |
 | **PostgreSQL** | Base de données relationnelle |
 | **Prisma 7** (`@prisma/client` + `@prisma/adapter-pg`) | ORM : schéma, migrations, requêtes |
+| **MongoDB** | Base de données NoSQL orientée documents (séance 16) |
+| **Mongoose 9** | ODM : schémas et modèles MongoDB (séance 17) |
+| **cors** | Autorise les appels depuis un frontend (navigateur) |
 | **dotenv** | Chargement des variables d'environnement |
 | **Postman** / `curl` | Tests manuels de l'API |
 
@@ -41,6 +44,7 @@ Ce dépôt correspond à l'état du projet à la fin de la **séance 14** : une 
 
 - Node.js et npm (`node -v`, `npm -v`)
 - Un serveur PostgreSQL démarré (port 5432 par défaut)
+- Un serveur MongoDB démarré (port 27017 par défaut) : l'application ne démarre pas sans lui
 
 ### Étapes
 
@@ -49,7 +53,7 @@ Ce dépôt correspond à l'état du projet à la fin de la **séance 14** : une 
 npm install
 
 # 2. Créer le fichier .env à partir du modèle
-#    puis adapter l'utilisateur, le mot de passe et le nom de la base
+#    puis adapter DATABASE_URL (PostgreSQL) et MONGODB_URL (MongoDB)
 cp .env.example .env
 
 # 3. Appliquer les migrations (crée les tables)
@@ -116,8 +120,9 @@ tmp-backend/
 │   └── migrations/            # historique des migrations SQL
 ├── prisma.config.ts           # configuration Prisma (schéma, migrations, DATABASE_URL)
 ├── src/
-│   ├── app.js                 # point d'entrée : Prisma, services, Express, routes
-│   ├── models/                # classes métier (Teacher, Subject, Message)
+│   ├── app.js                 # point d'entrée : Prisma, MongoDB, services, Express, routes
+│   ├── database.js            # connexion unique à MongoDB (connectMongo)
+│   ├── models/                # classes métier + schémas Mongoose (Teacher, Subject, Message)
 │   ├── routes/                # routeurs Express par ressource
 │   ├── services/              # logique métier et règles de validation
 │   ├── repositories/          # accès à la base via Prisma
@@ -125,7 +130,8 @@ tmp-backend/
 │       ├── seed.js            # données de démonstration (initTeacher, initSubjects, initMessages)
 │       └── *.json             # fichiers d'import / export
 ├── cours/                     # supports des séances
-├── .env                       # DATABASE_URL (non versionné)
+├── .env                       # DATABASE_URL et MONGODB_URL (non versionné)
+├── .env.example               # modèle du .env, sans vrais identifiants
 └── package.json
 ```
 
@@ -151,8 +157,9 @@ Chaque couche a une seule responsabilité (séance 5) : les routes ne parlent ja
 
 | Couche | Fichiers | Responsabilité |
 | --- | --- | --- |
-| Modèles | `Teacher.js`, `Subject.js`, `Message.js` | Représenter les objets métier |
-| Routes | `homeRoutes.js`, `teacherRoutes.js`, `subjectRoutes.js`, `messageRoutes.js` | Exposer les endpoints HTTP |
+| Modèles | `Teacher.js`, `Subject.js`, `Message.js` | Représenter les objets métier (classes) et décrire les documents MongoDB (schémas Mongoose, export par défaut) |
+| Connexion | `database.js` | Ouvrir la connexion MongoDB une seule fois au démarrage |
+| Routes | `homeRoutes.js`, `authRoutes.js`, `teacherRoutes.js`, `subjectRoutes.js`, `messageRoutes.js` | Exposer les endpoints HTTP |
 | Services | `TeacherService.js`, `SubjectService.js`, `MessageService.js` | Valider, orchestrer, importer / exporter en JSON |
 | Repositories | `TeacherRepository.js`, `SubjectRepository.js`, `MessageRepository.js` | Accès à la base |
 | Données | `data/seed.js` | Remplir la base avec les données de démonstration |
@@ -180,6 +187,23 @@ Teacher 1 ──────< N Subject          Message (indépendant)
 - `onDelete: Cascade` : supprimer un enseignant supprime ses matières.
 - Les contraintes `@unique` empêchent les doublons d'email et de code matière.
 
+### Version MongoDB (Mongoose)
+
+Chaque fichier de `src/models/` exporte aussi un modèle Mongoose (`export default`). Ces modèles ne sont pas encore utilisés par les repositories.
+
+| Teacher | Subject | Message |
+| --- | --- | --- |
+| `_id` ObjectId (auto) | `_id` ObjectId (auto) | `_id` ObjectId (auto) |
+| `nom` String | `code` String **requis, unique** | `title` String **requis** |
+| `prenom` String | `title` String | `content` String |
+| `email` String **requis, unique** | `hours` Number | |
+| `bureau` String | `description` String | |
+| | `teacher` ObjectId (`ref: "Teacher"`) | |
+
+- `{ timestamps: true }` ajoute et met à jour `createdAt` et `updatedAt` automatiquement.
+- Dans MongoDB, la matière référence son enseignant par son `_id` (un `ObjectId`), et non par un entier comme avec PostgreSQL.
+- La connexion est ouverte une seule fois, dans `src/database.js`, avec l'URL de `MONGODB_URL`. Les modèles n'ouvrent pas de connexion eux-mêmes.
+
 ---
 
 ## Routes de l'API
@@ -192,6 +216,20 @@ Teacher 1 ──────< N Subject          Message (indépendant)
 | GET | `/about` | Page « About » |
 | GET | `/status` | `{ "status": "OK" }` |
 | GET | `/api` | Liste de toutes les routes de l'API, regroupées par ressource |
+
+### Authentification — `/auth` (version provisoire)
+
+Première ébauche, en attendant l'authentification JWT des séances 18-19. Les identifiants sont écrits en dur (`admin@tmp.fr` / `secret`) et aucune ressource n'est encore protégée.
+
+| Méthode | Route | Description |
+| --- | --- | --- |
+| POST | `/auth/login` | Connexion. **400** si `email` ou `password` manque, **401** si les identifiants sont invalides |
+| POST | `/auth/logout` | Déconnexion |
+| POST | `/auth/register` | Inscription : ébauche, pas encore fonctionnelle |
+
+```json
+{ "email": "admin@tmp.fr", "password": "secret" }
+```
 
 ### Teachers — `/teachers`
 
@@ -264,6 +302,7 @@ Exemple de corps pour `POST /teachers` (le champ `subjects` est facultatif) :
 | 201 | Ressource créée |
 | 204 | Suppression réalisée |
 | 400 | Requête invalide |
+| 401 | Non autorisé (identifiants invalides) |
 | 404 | Ressource introuvable |
 | 500 | Erreur serveur |
 
@@ -289,6 +328,10 @@ curl -X PUT http://localhost:3000/teachers/1 \
   -d '{"bureau":"B999"}'
 
 curl -X DELETE http://localhost:3000/teachers/1
+
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@tmp.fr","password":"secret"}'
 ```
 
 ### Avec Postman
@@ -300,7 +343,7 @@ curl -X DELETE http://localhost:3000/teachers/1
 
 ---
 
-## Parcours des séances 1 à 14
+## Parcours des séances
 
 | Séance | Thème | Ce qui a été ajouté au projet |
 | --- | --- | --- |
@@ -318,13 +361,13 @@ curl -X DELETE http://localhost:3000/teachers/1
 | 12 | Bases relationnelles et Prisma | PostgreSQL, `schema.prisma`, modèle `Teacher`, première migration |
 | 13 | Relations et migrations | Modèles `Subject` (relation 1-N) et `Message`, contraintes `@unique`, Prisma Studio |
 | 14 | CRUD Prisma et Repository Pattern | Repositories, services branchés sur Prisma, routeurs Express connectés à la base |
+| 16 | MongoDB et NoSQL | Installation de MongoDB, base `tmp`, collections et documents |
+| 17 | Mongoose | Connexion centralisée (`database.js`), schémas `Teacher` / `Subject` / `Message` avec validations — *en cours : branchement des repositories* |
 
 ### Suite du module
 
 | Séances | Thème |
 | --- | --- |
-| 15 | Consolidation Prisma |
-| 16 – 17 | MongoDB (version NoSQL, même architecture) |
 | 18 – 19 | Authentification JWT |
 | 20 – 23 | Frontend React |
 

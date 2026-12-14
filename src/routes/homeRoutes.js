@@ -25,6 +25,11 @@ export function homeRouter() {
                 "GET /status": "Status de l'API.",
                 "GET /api": "Liste des routes de l'API.",
             },
+            "auth (version provisoire, avant JWT)": {
+                "POST /auth/login": "Connexion (body JSON : email, password). 400 si un champ manque, 401 si identifiants invalides.",
+                "POST /auth/logout": "Deconnexion.",
+                "POST /auth/register": "Inscription (body JSON : email, password). Ebauche, pas encore fonctionnelle.",
+            },
             "teachers": {
                 "GET /teachers": "Liste des teachers (?bureau=B105 pour filtrer, ?sort=1 pour trier).",
                 "GET /teachers/:id": "Teacher d'id :id.",

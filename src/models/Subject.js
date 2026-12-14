@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+
 export class Subject {
 
     constructor(id, code, title, hours, description, teacherId, teacher) {
@@ -11,3 +13,13 @@ export class Subject {
         this.teacher = teacher;
     }
 }
+
+const subjectSchema = new mongoose.Schema({
+    code: { type: String, unique: true, required: true, },
+    title: String,
+    hours: Number,
+    description: String,
+    teacher: { type: mongoose.Schema.Types.ObjectId, ref: "Teacher" }, // reference vers un document Teacher
+}, { timestamps: true }); // createdAt et updatedAt geres automatiquement
+
+export default mongoose.model("Subject", subjectSchema);
