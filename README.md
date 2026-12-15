@@ -4,7 +4,7 @@ API REST de la **Teacher Management Platform (TMP)**, le projet fil rouge du mod
 
 TMP centralise les informations d'une équipe pédagogique (enseignants, matières, messages internes) pour remplacer les fichiers Excel, e-mails et documents éparpillés.
 
-L'API Express est connectée à une base PostgreSQL via Prisma et organisée en couches Routes → Services → Repositories (séances 1 à 14). Le passage à **MongoDB avec Mongoose** est en cours (séances 16-17) : la connexion et les schémas sont en place, mais les repositories utilisent encore Prisma. Une première version des routes d'**authentification** est aussi présente, en attendant JWT (séances 18-19).
+L'API Express est connectée à une base PostgreSQL via Prisma et organisée en couches Routes → Services → Repositories (séances 1 à 14). Le passage à **MongoDB avec Mongoose** est en cours (séances 16-17) : la connexion et les schémas sont en place, mais les repositories utilisent encore Prisma. L'accès aux ressources est protégé par une **authentification JWT** avec deux rôles, `ADMIN` et `USER` (séances 18-19).
 
 ---
 
@@ -32,6 +32,7 @@ L'API Express est connectée à une base PostgreSQL via Prisma et organisée en 
 | **Prisma 7** (`@prisma/client` + `@prisma/adapter-pg`) | ORM : schéma, migrations, requêtes |
 | **MongoDB** | Base de données NoSQL orientée documents (séance 16) |
 | **Mongoose 9** | ODM : schémas et modèles MongoDB (séance 17) |
+| **jsonwebtoken** | Création et vérification des tokens JWT (séance 19) |
 | **cors** | Autorise les appels depuis un frontend (navigateur) |
 | **dotenv** | Chargement des variables d'environnement |
 | **Postman** / `curl` | Tests manuels de l'API |
@@ -53,8 +54,11 @@ L'API Express est connectée à une base PostgreSQL via Prisma et organisée en 
 npm install
 
 # 2. Créer le fichier .env à partir du modèle
-#    puis adapter DATABASE_URL (PostgreSQL) et MONGODB_URL (MongoDB)
+#    puis adapter DATABASE_URL (PostgreSQL), MONGODB_URL (MongoDB) et JWT_SECRET
 cp .env.example .env
+
+#    Générer une valeur pour JWT_SECRET
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 # 3. Appliquer les migrations (crée les tables)
 npx prisma migrate dev
@@ -62,6 +66,8 @@ npx prisma migrate dev
 # 4. Générer le client Prisma
 npx prisma generate
 ```
+
+5. Créer les comptes et les données de démonstration : voir [Données de démonstration](#données-de-démonstration). Sans cette étape, aucun compte `ADMIN` n'existe.
 
 > Le fichier `.env` contient des identifiants : il ne doit pas être versionné.
 
@@ -84,21 +90,24 @@ curl http://localhost:3000
 
 ### Données de démonstration
 
-Au démarrage, `src/app.js` vide la base puis la remplit avec les données de `src/data/seed.js` :
+Les fonctions de `src/data/seed.js` vident une table puis la remplissent :
 
 | Fonction | Contenu |
 | --- | --- |
+| `initUsers(userservice)` | 2 comptes : `admin@tmp.fr` / `admin` (`ADMIN`) et `user@tmp.fr` / `user` (`USER`) |
 | `initTeacher(teacherservice)` | 15 enseignants |
 | `initSubjects(subjectservice, teacherservice)` | 12 matières, chacune rattachée à un enseignant par son email |
 | `initMessages(messageservice)` | 8 messages |
 
-Avec `npm start` (`node --watch`), cette réinitialisation a lieu **à chaque sauvegarde d'un fichier**. Pour garder les données entre deux redémarrages, commentez les trois appels dans `src/app.js` et utilisez plutôt les routes `/teachers/init`, `/subjects/init` et `/messages/init`.
+Les quatre appels sont présents dans `src/app.js`, mais **commentés**. Au premier lancement, décommentez-les, démarrez le serveur une fois, puis recommentez-les : sinon, avec `npm start` (`node --watch`), la base est réinitialisée à chaque sauvegarde d'un fichier.
+
+Ensuite, un `ADMIN` peut aussi utiliser les routes `/teachers/init`, `/subjects/init` et `/messages/init`. Il n'y a pas de route pour `initUsers`.
 
 > L'ordre compte : `initTeacher` vide aussi les matières (suppression en cascade) et `initSubjects` a besoin des enseignants. Lancez toujours les enseignants en premier.
 
 > Les `id` ne sont jamais fixés par le code : PostgreSQL les attribue (`autoincrement`). Forcer un id ne fait pas avancer le compteur de la base, et les créations suivantes échoueraient sur un id déjà pris.
 >
-> Chaque init commence par `reset()`, qui exécute `TRUNCATE TABLE ... RESTART IDENTITY` : la table est vidée **et son compteur repart à 1**. Après un init, les ids sont donc toujours 1 à 15 (teachers), 1 à 12 (subjects) et 1 à 8 (messages). Les routes `/clear` utilisent `deleteMany()` : elles vident la table sans remettre le compteur à zéro.
+> Chaque init commence par `reset()`, qui exécute `TRUNCATE TABLE ... RESTART IDENTITY` : la table est vidée **et son compteur repart à 1**. Après un init, les ids sont donc toujours 1 et 2 (users), 1 à 15 (teachers), 1 à 12 (subjects) et 1 à 8 (messages). Les routes `/clear` utilisent `deleteMany()` : elles vident la table sans remettre le compteur à zéro.
 
 > **Port 3000 déjà utilisé ?** D'autres programmes peuvent occuper ce port (par exemple l'extension VS Code *IBM Db2 for z/OS*, qui y lance un serveur Java). Les requêtes restent alors bloquées. Pour savoir qui l'utilise : `Get-NetTCPConnection -LocalPort 3000` (PowerShell) ou `netstat -ano | findstr :3000`. Sinon, changez `PORT` dans `src/app.js`.
 
@@ -116,21 +125,22 @@ npx prisma migrate dev --name x  # nouvelle migration après modification du sch
 ```text
 tmp-backend/
 ├── prisma/
-│   ├── schema.prisma          # modèles Teacher, Subject, Message
+│   ├── schema.prisma          # modèles User, Teacher, Subject, Message
 │   └── migrations/            # historique des migrations SQL
 ├── prisma.config.ts           # configuration Prisma (schéma, migrations, DATABASE_URL)
 ├── src/
 │   ├── app.js                 # point d'entrée : Prisma, MongoDB, services, Express, routes
 │   ├── database.js            # connexion unique à MongoDB (connectMongo)
-│   ├── models/                # classes métier + schémas Mongoose (Teacher, Subject, Message)
+│   ├── models/                # classes métier + schémas Mongoose (User, Teacher, Subject, Message)
+│   ├── middlewares/           # vérification du token et du rôle
 │   ├── routes/                # routeurs Express par ressource
 │   ├── services/              # logique métier et règles de validation
 │   ├── repositories/          # accès à la base via Prisma
 │   └── data/
-│       ├── seed.js            # données de démonstration (initTeacher, initSubjects, initMessages)
+│       ├── seed.js            # données de démonstration (initUsers, initTeacher, initSubjects, initMessages)
 │       └── *.json             # fichiers d'import / export
 ├── cours/                     # supports des séances
-├── .env                       # DATABASE_URL et MONGODB_URL (non versionné)
+├── .env                       # DATABASE_URL, MONGODB_URL et JWT_SECRET (non versionné)
 ├── .env.example               # modèle du .env, sans vrais identifiants
 └── package.json
 ```
@@ -140,6 +150,8 @@ tmp-backend/
 ```text
 Client (curl / Postman)
    ↓  HTTP
+Middlewares   → vérifient le token (401), puis le rôle (403) sur les routes protégées
+   ↓
 Routes        → lit la requête (params, query, body), renvoie la réponse JSON + code HTTP
    ↓
 Services      → règles métier (existence, unicité de l'email ou du code, erreurs)
@@ -157,11 +169,13 @@ Chaque couche a une seule responsabilité (séance 5) : les routes ne parlent ja
 
 | Couche | Fichiers | Responsabilité |
 | --- | --- | --- |
-| Modèles | `Teacher.js`, `Subject.js`, `Message.js` | Représenter les objets métier (classes) et décrire les documents MongoDB (schémas Mongoose, export par défaut) |
+| Modèles | `User.js`, `Teacher.js`, `Subject.js`, `Message.js` | Représenter les objets métier (classes) et décrire les documents MongoDB (schémas Mongoose, export par défaut) |
 | Connexion | `database.js` | Ouvrir la connexion MongoDB une seule fois au démarrage |
+| Middlewares | `authMiddleware.js` | `authenticate` vérifie le token, `authorize(role)` vérifie le rôle |
 | Routes | `homeRoutes.js`, `authRoutes.js`, `teacherRoutes.js`, `subjectRoutes.js`, `messageRoutes.js` | Exposer les endpoints HTTP |
-| Services | `TeacherService.js`, `SubjectService.js`, `MessageService.js` | Valider, orchestrer, importer / exporter en JSON |
-| Repositories | `TeacherRepository.js`, `SubjectRepository.js`, `MessageRepository.js` | Accès à la base |
+| Services | `UserService.js`, `TeacherService.js`, `SubjectService.js`, `MessageService.js` | Valider, orchestrer, importer / exporter en JSON |
+| Sécurité | `AuthService.js` | Créer et vérifier les tokens JWT |
+| Repositories | `UserRepository.js`, `TeacherRepository.js`, `SubjectRepository.js`, `MessageRepository.js` | Accès à la base |
 | Données | `data/seed.js` | Remplir la base avec les données de démonstration |
 | Historique | `TeacherManager.js`, `app_old.js`, `config.js` | Version « en mémoire » des séances 1 à 8, conservée pour référence |
 
@@ -170,7 +184,7 @@ Chaque couche a une seule responsabilité (séance 5) : les routes ne parlent ja
 ## Modèle de données
 
 ```text
-Teacher 1 ──────< N Subject          Message (indépendant)
+Teacher 1 ──────< N Subject          Message, User (indépendants)
 ```
 
 | Teacher | Subject | Message |
@@ -186,6 +200,7 @@ Teacher 1 ──────< N Subject          Message (indépendant)
 - Un enseignant peut avoir plusieurs matières ; une matière appartient à un seul enseignant (relation **un à plusieurs**, séance 13).
 - `onDelete: Cascade` : supprimer un enseignant supprime ses matières.
 - Les contraintes `@unique` empêchent les doublons d'email et de code matière.
+- `User` contient les comptes de connexion : `id`, `nom`, `prenom`, `email` **unique**, `password`, `role` (`ADMIN` ou `USER`), `createdAt`, `updatedAt`. Il est distinct de `Teacher`.
 
 ### Version MongoDB (Mongoose)
 
@@ -200,6 +215,7 @@ Chaque fichier de `src/models/` exporte aussi un modèle Mongoose (`export defau
 | `bureau` String | `description` String | |
 | | `teacher` ObjectId (`ref: "Teacher"`) | |
 
+- Un modèle `User` existe aussi (`nom`, `prenom`, `email` **requis, unique**, `password`, `role`).
 - `{ timestamps: true }` ajoute et met à jour `createdAt` et `updatedAt` automatiquement.
 - Dans MongoDB, la matière référence son enseignant par son `_id` (un `ObjectId`), et non par un entier comme avec PostgreSQL.
 - La connexion est ouverte une seule fois, dans `src/database.js`, avec l'URL de `MONGODB_URL`. Les modèles n'ouvrent pas de connexion eux-mêmes.
@@ -217,19 +233,35 @@ Chaque fichier de `src/models/` exporte aussi un modèle Mongoose (`export defau
 | GET | `/status` | `{ "status": "OK" }` |
 | GET | `/api` | Liste de toutes les routes de l'API, regroupées par ressource |
 
-### Authentification — `/auth` (version provisoire)
-
-Première ébauche, en attendant l'authentification JWT des séances 18-19. Les identifiants sont écrits en dur (`admin@tmp.fr` / `secret`) et aucune ressource n'est encore protégée.
+### Authentification — `/auth`
 
 | Méthode | Route | Description |
 | --- | --- | --- |
-| POST | `/auth/login` | Connexion. **400** si `email` ou `password` manque, **401** si les identifiants sont invalides |
-| POST | `/auth/logout` | Déconnexion |
-| POST | `/auth/register` | Inscription : ébauche, pas encore fonctionnelle |
+| POST | `/auth/login` | Connexion, renvoie un `token` valable 1 heure. **400** si `email` ou `password` manque, **401** si les identifiants sont invalides |
+| POST | `/auth/register` | Inscription, toujours avec le rôle `USER`. **400** si `email` ou `password` manque, **409** si l'email existe déjà |
+| POST | `/auth/logout` | Répond 200. Le client doit supprimer son token, qui reste valable jusqu'à son expiration |
+
+Corps de `POST /auth/login` :
 
 ```json
-{ "email": "admin@tmp.fr", "password": "secret" }
+{ "email": "admin@tmp.fr", "password": "admin" }
 ```
+
+Corps de `POST /auth/register` (les quatre champs sont nécessaires) :
+
+```json
+{ "nom": "Test", "prenom": "Alice", "email": "alice@tmp.fr", "password": "motdepasse" }
+```
+
+Les autres ressources attendent le token dans l'en-tête `Authorization: Bearer <token>`.
+
+| Routes | Sans token | `USER` | `ADMIN` |
+| --- | --- | --- | --- |
+| Accueil et `/auth/*` | ✅ | ✅ | ✅ |
+| `GET` sur la liste ou sur `/:id` (teachers, subjects, messages) | 401 | ✅ | ✅ |
+| `POST`, `PUT`, `DELETE`, `/init`, `/clear`, `/export` | 401 | 403 | ✅ |
+
+> **Limite actuelle** : les mots de passe sont enregistrés en clair. Ils doivent être hachés avant toute mise en ligne.
 
 ### Teachers — `/teachers`
 
@@ -302,8 +334,10 @@ Exemple de corps pour `POST /teachers` (le champ `subjects` est facultatif) :
 | 201 | Ressource créée |
 | 204 | Suppression réalisée |
 | 400 | Requête invalide |
-| 401 | Non autorisé (identifiants invalides) |
+| 401 | Non authentifié : token absent, invalide ou expiré, ou identifiants invalides |
+| 403 | Accès interdit : rôle insuffisant |
 | 404 | Ressource introuvable |
+| 409 | Conflit : email déjà utilisé à l'inscription |
 | 500 | Erreur serveur |
 
 Les erreurs sont renvoyées au format `{ "error": "message" }` et toutes les routes asynchrones sont protégées par `try/catch` (séances 8 et 14).
@@ -315,31 +349,39 @@ Les erreurs sont renvoyées au format `{ "error": "message" }` et toutes les rou
 ### Avec curl
 
 ```bash
-curl http://localhost:3000/teachers
-curl http://localhost:3000/teachers/1
-curl "http://localhost:3000/teachers?bureau=B105"
+# 1. Se connecter, puis copier le token renvoyé
+curl -X POST http://localhost:3000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@tmp.fr","password":"admin"}'
 
+TOKEN="coller_le_token_ici"
+
+# 2. Lire (USER ou ADMIN)
+curl http://localhost:3000/teachers -H "Authorization: Bearer $TOKEN"
+curl http://localhost:3000/teachers/1 -H "Authorization: Bearer $TOKEN"
+curl "http://localhost:3000/teachers?bureau=B105" -H "Authorization: Bearer $TOKEN"
+
+# 3. Modifier (ADMIN uniquement)
 curl -X POST http://localhost:3000/teachers \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"nom":"Test","prenom":"Alice","email":"alice@tmp.fr","bureau":"B101"}'
 
 curl -X PUT http://localhost:3000/teachers/1 \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"bureau":"B999"}'
 
-curl -X DELETE http://localhost:3000/teachers/1
-
-curl -X POST http://localhost:3000/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"admin@tmp.fr","password":"secret"}'
+curl -X DELETE http://localhost:3000/teachers/1 -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Avec Postman
 
 1. Créer une collection **TMP API**.
 2. Ajouter une requête par route (GET, POST, PUT, DELETE).
-3. Pour POST / PUT : onglet *Body* → *raw* → *JSON*.
-4. Vérifier le code HTTP et le JSON renvoyé.
+3. Envoyer `POST /auth/login`, copier le `token`, puis le coller dans l'onglet *Authorization* → *Bearer Token* des autres requêtes.
+4. Pour POST / PUT : onglet *Body* → *raw* → *JSON*.
+5. Vérifier le code HTTP et le JSON renvoyé.
 
 ---
 
@@ -363,11 +405,12 @@ curl -X POST http://localhost:3000/auth/login \
 | 14 | CRUD Prisma et Repository Pattern | Repositories, services branchés sur Prisma, routeurs Express connectés à la base |
 | 16 | MongoDB et NoSQL | Installation de MongoDB, base `tmp`, collections et documents |
 | 17 | Mongoose | Connexion centralisée (`database.js`), schémas `Teacher` / `Subject` / `Message` avec validations — *en cours : branchement des repositories* |
+| 18 | Authentification | Routes `/auth/login`, `/auth/register`, `/auth/logout`, modèle `User` |
+| 19 | JWT et rôles | `AuthService`, middlewares `authenticate` et `authorize`, routes protégées — *à venir : hachage des mots de passe, révocation du token au logout* |
 
 ### Suite du module
 
 | Séances | Thème |
 | --- | --- |
-| 18 – 19 | Authentification JWT |
 | 20 – 23 | Frontend React |
 

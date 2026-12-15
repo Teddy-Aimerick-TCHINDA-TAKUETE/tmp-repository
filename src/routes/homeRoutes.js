@@ -25,10 +25,15 @@ export function homeRouter() {
                 "GET /status": "Status de l'API.",
                 "GET /api": "Liste des routes de l'API.",
             },
-            "auth (version provisoire, avant JWT)": {
-                "POST /auth/login": "Connexion (body JSON : email, password). 400 si un champ manque, 401 si identifiants invalides.",
-                "POST /auth/logout": "Deconnexion.",
-                "POST /auth/register": "Inscription (body JSON : email, password). Ebauche, pas encore fonctionnelle.",
+            "acces": {
+                "public": "home et auth.",
+                "USER ou ADMIN": "GET de la liste et de /:id (en-tete Authorization: Bearer <token>). 401 sans token valide.",
+                "ADMIN": "POST, PUT, DELETE, /init, /clear et /export. 403 si le role est insuffisant.",
+            },
+            "auth": {
+                "POST /auth/login": "Connexion (body JSON : email, password). Renvoie un token valable 1h. 400 si un champ manque, 401 si identifiants invalides.",
+                "POST /auth/logout": "Deconnexion : le client doit supprimer son token.",
+                "POST /auth/register": "Inscription avec le role USER (body JSON : nom, prenom, email, password). 400 si email ou password manque, 409 si l'email existe deja.",
             },
             "teachers": {
                 "GET /teachers": "Liste des teachers (?bureau=B105 pour filtrer, ?sort=1 pour trier).",

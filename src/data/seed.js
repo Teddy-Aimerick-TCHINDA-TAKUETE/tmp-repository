@@ -1,10 +1,27 @@
 import { Teacher } from "../models/Teacher.js";
 import { Subject } from "../models/Subject.js";
 import { Message } from "../models/Message.js";
+import { User } from "../models/User.js";
 
 // Donnees de demonstration.
 // Les id sont a null : c'est PostgreSQL (autoincrement) qui les attribue.
 // Forcer un id ne fait pas avancer la sequence et casse les POST suivants.
+
+// Comptes de demonstration : un ADMIN et un USER.
+// Mots de passe en clair, comme la comparaison faite dans /auth/login : a hacher avant toute mise en ligne.
+export async function initUsers(userservice) {
+
+    await userservice.reset();
+
+    const users = [
+        new User(null, "Admin", "Super", "admin@tmp.fr", "admin", "ADMIN"),
+        new User(null, "User", "Simple", "user@tmp.fr", "user", "USER"),
+    ];
+
+    for (const user of users) {
+        await userservice.createUser(user);
+    }
+}
 
 export async function initTeacher(teacherservice) {
 

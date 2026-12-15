@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { authorize } from "../middlewares/authMiddleware.js";
 import { initMessages } from "../data/seed.js";
 
 export function messageRouter(service) {
     const router = Router();
 
-    router.get("/init", async (req, res) => {
+    router.get("/init", authorize("ADMIN"), async (req, res) => {
         try {
             await initMessages(service);
             res.status(200).json({ message: "La bd compte : " + await service.count() + " message(s)." });
@@ -14,7 +15,7 @@ export function messageRouter(service) {
         }
     });
 
-    router.get("/export", async (req, res) => {
+    router.get("/export", authorize("ADMIN"), async (req, res) => {
         try {
             await service.exportData();
             res.status(200).json({ message: "La liste des messages a été exporté avec succées" });
@@ -24,7 +25,7 @@ export function messageRouter(service) {
         }
     });
 
-    router.get("/clear", async (req, res) => {
+    router.get("/clear", authorize("ADMIN"), async (req, res) => {
         try {
             await service.clear();
             res.status(200).json({ message: "La bd a bien ete vider des messages." });
@@ -64,7 +65,7 @@ export function messageRouter(service) {
         }
     });
 
-    router.post("/", async (req, res) => {
+    router.post("/", authorize("ADMIN"), async (req, res) => {
         try {
             const newMessage = req.body;
             const message = await service.createMessage(newMessage);
@@ -76,7 +77,7 @@ export function messageRouter(service) {
         }
     });
 
-    router.put("/:id", async (req, res) => {
+    router.put("/:id", authorize("ADMIN"), async (req, res) => {
         try {
             const id = req.params.id.replace(/^:/, "");
             const newMessage = req.body;
@@ -93,11 +94,11 @@ export function messageRouter(service) {
         }
     });
 
-    router.delete("/:id", async (req, res) => {
+    router.delete("/:id", authorize("ADMIN"), async (req, res) => {
         try {
             const id = req.params.id.replace(/^:/, "");
             const message = await service.deleteMessage(Number.parseInt(id, 10));
-            res.status(404).json({ message: message });
+            res.status(200).json({ message: message });
         } catch (error) {
             console.error(error.message);
             res.status(500).json({ error: error.message });

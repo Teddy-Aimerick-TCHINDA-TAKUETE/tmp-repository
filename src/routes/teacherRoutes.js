@@ -1,10 +1,11 @@
 import { Router } from "express";
+import { authorize } from "../middlewares/authMiddleware.js";
 import { initTeacher } from "../data/seed.js";
 
 export function teacherRouter(service) {
     const router = Router();
 
-    router.get("/init", async (req, res) => {
+    router.get("/init", authorize("ADMIN"), async (req, res) => {
         try {
             await initTeacher(service);
             res.status(200).json({ message: "La bd compte : " + await service.count() + " teacher(s)." });
@@ -14,7 +15,7 @@ export function teacherRouter(service) {
         }
     });
 
-    router.get("/export", async (req, res) => {
+    router.get("/export", authorize("ADMIN"), async (req, res) => {
         try {
             await service.exportData();
             res.status(200).json({ message: "La liste des teachers a été exporté avec succées" });
@@ -24,7 +25,7 @@ export function teacherRouter(service) {
         }
     });
 
-    router.get("/clear", async (req, res) => {
+    router.get("/clear", authorize("ADMIN"), async (req, res) => {
         try {
             await service.clear();
             res.status(200).json({ message: "La bd a bien ete vider des teachers." });
@@ -69,7 +70,7 @@ export function teacherRouter(service) {
         }
     });
 
-    router.post("/", async (req, res) => {
+    router.post("/", authorize("ADMIN"), async (req, res) => {
         try {
             const newTeacher = req.body;
             const teacher = await service.createTeacher(newTeacher);
@@ -81,7 +82,7 @@ export function teacherRouter(service) {
         }
     });
 
-    router.put("/:id", async (req, res) => {
+    router.put("/:id", authorize("ADMIN"), async (req, res) => {
         try {
             const id = req.params.id.replace(/^:/, "");
             const newTeacher = req.body;
@@ -98,11 +99,11 @@ export function teacherRouter(service) {
         }
     });
 
-    router.delete("/:id", async (req, res) => {
+    router.delete("/:id", authorize("ADMIN"), async (req, res) => {
         try {
             const id = req.params.id.replace(/^:/, "");
             const message = await service.deleteTeacher(Number.parseInt(id, 10));
-            res.status(404).json({ message: message });
+            res.status(200).json({ message: message });
         } catch (error) {
             console.error(error.message);
             res.status(500).json({ error: error.message });
