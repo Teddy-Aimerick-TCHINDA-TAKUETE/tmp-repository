@@ -2,7 +2,7 @@
 
 Interface web de la **Teacher Management Platform (TMP)**, le projet fil rouge du module *Développement Full-Stack JavaScript Moderne*. Elle permettra de se connecter, puis de gérer les enseignants, les matières et les messages à travers l'[API du backend](../tmp-backend/README.md).
 
-> **État actuel (séance 20)** : le projet React est créé et fonctionne, mais il affiche encore la page d'accueil du modèle Vite. Les écrans de TMP et les appels à l'API restent à développer : voir [Avancement](#avancement).
+> **État actuel (séance 20)** : la page affiche l'en-tête, un enseignant d'exemple écrit dans le code et le pied de page. Les autres écrans et les appels à l'API restent à développer : voir [Avancement](#avancement).
 
 ---
 
@@ -68,7 +68,11 @@ tmp-frontend/
 │   ├── App.jsx          # composant principal
 │   ├── App.css          # styles du composant App
 │   ├── index.css        # styles globaux
-│   └── assets/          # images importées par les composants
+│   └── components/
+│       ├── Header.jsx       # titre de l'application
+│       ├── TeacherList.jsx  # section « Enseignants »
+│       ├── TeacherCard.jsx  # un enseignant
+│       └── Footer.jsx       # liens vers /status et /api
 ├── vite.config.js       # configuration de Vite
 ├── .oxlintrc.json       # règles d'Oxlint
 └── package.json
@@ -80,13 +84,23 @@ Au chargement de la page :
 index.html  →  main.jsx  →  App.jsx  →  navigateur
 ```
 
+Les composants s'emboîtent ainsi :
+
+```text
+App
+├── Header
+├── TeacherList
+│   └── TeacherCard
+└── Footer
+```
+
 ### Structure cible
 
 Le dossier `src/` sera complété progressivement (séance 20) :
 
 | Dossier | Contenu prévu |
 | --- | --- |
-| `components/` | Éléments réutilisables : `Header`, `Footer`, `Navigation`, `TeacherList`, `TeacherCard` |
+| `components/` | Éléments réutilisables (déjà créé), à compléter avec `Navigation` |
 | `pages/` | Écrans de l'application, comme `Dashboard` |
 | `services/` | Appels à l'API |
 | `styles/` | Feuilles de style CSS |
@@ -122,8 +136,10 @@ La liste complète des routes est dans le [README du backend](../tmp-backend/REA
 ## Avancement
 
 - [x] Projet React créé avec Vite
-- [ ] `Header` et `Footer`, titre « Teacher Management Platform »
-- [ ] Liste des enseignants (`TeacherList`, `TeacherCard`)
+- [x] `Header` et `Footer`, titre « Teacher Management Platform »
+- [x] `TeacherList` et `TeacherCard` avec un enseignant d'exemple
+- [ ] `Navigation` et `Dashboard`
+- [ ] Liste des enseignants chargée depuis l'API
 - [ ] Connexion et déconnexion
 - [ ] Création, modification et suppression pour les `ADMIN`
 - [ ] Gestion des matières et des messages
