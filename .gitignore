@@ -14,4 +14,4 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 
-src/data/*.json
+tmp-backend/src/data/*.json
