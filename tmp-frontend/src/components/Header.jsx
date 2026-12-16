@@ -1,14 +1,12 @@
-
 function Header() {
 
     return (
-
-        <header id="center">
-            <div className="ticks">
-                <h1>Teacher Management Platform</h1>
-            </div>
+        <header id="accueil" className="mb-5">
+            <h1 className="fw-bold">Teacher Management Platform</h1>
+            <p className="lead text-secondary mb-0">
+                Gérez les enseignants, les matières et les messages de votre établissement.
+            </p>
         </header>
-
     )
 }
 

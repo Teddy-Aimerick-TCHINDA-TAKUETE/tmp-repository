@@ -5,7 +5,7 @@ Projet fil rouge du module *Développement Full-Stack JavaScript Moderne*.
 | Dossier | Contenu | Adresse locale |
 | --- | --- | --- |
 | [`tmp-backend/`](tmp-backend/README.md) | API REST : Node.js, Express, Prisma / PostgreSQL, MongoDB, JWT | http://localhost:3000 |
-| [`tmp-frontend/`](tmp-frontend/README.md) | Interface web : React, Vite | http://localhost:5173 |
+| [`tmp-frontend/`](tmp-frontend/README.md) | Interface web : React, Vite, Bootstrap | http://localhost:5173 |
 
 ## Lancement
 

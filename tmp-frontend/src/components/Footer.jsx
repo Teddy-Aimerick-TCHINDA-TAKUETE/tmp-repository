@@ -1,29 +1,25 @@
-
 function Footer() {
 
     return (
+        <footer id="documentation" className="bg-dark text-white px-4 py-3">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <p className="mb-0">Teacher Management Platform</p>
 
-        <footer className="next-steps">
-            <div className="docs">
-                <svg className="icon" role="presentation" aria-hidden="true">
-                    <use href="/icons.svg#documentation-icon"></use>
-                </svg>
-                <h2>Documentation</h2>
-                <ul>
-                    <li>
-                        <a href="http://localhost:3000/status" target="_blank">
-                            Status
+                <ul className="list-inline mb-0">
+                    <li className="list-inline-item">Documentation :</li>
+                    <li className="list-inline-item">
+                        <a className="link-light" href="http://localhost:3000/status" target="_blank">
+                            Statut de l'API
                         </a>
                     </li>
-                    <li>
-                        <a href="http://localhost:3000/api" target="_blank">
-                            Api
+                    <li className="list-inline-item">
+                        <a className="link-light" href="http://localhost:3000/api" target="_blank">
+                            Routes de l'API
                         </a>
                     </li>
                 </ul>
             </div>
         </footer>
-
     )
 }
 

@@ -2,7 +2,7 @@
 
 Interface web de la **Teacher Management Platform (TMP)**, le projet fil rouge du module *Développement Full-Stack JavaScript Moderne*. Elle permettra de se connecter, puis de gérer les enseignants, les matières et les messages à travers l'[API du backend](../tmp-backend/README.md).
 
-> **État actuel (séance 20)** : la page affiche l'en-tête, un enseignant d'exemple écrit dans le code et le pied de page. Les autres écrans et les appels à l'API restent à développer : voir [Avancement](#avancement).
+> **État actuel (séance 20)** : la page d'accueil affiche un menu, un tableau de bord et une liste d'enseignants, avec des données d'exemple écrites dans le code. Les appels à l'API et la connexion restent à développer : voir [Avancement](#avancement).
 
 ---
 
@@ -24,6 +24,7 @@ Interface web de la **Teacher Management Platform (TMP)**, le projet fil rouge d
 | **React 19** | Construire l'interface à partir de composants |
 | **Vite 8** | Serveur de développement et build de production |
 | **JSX** | Écrire l'interface dans une syntaxe proche du HTML |
+| **Bootstrap 5** | Grille, cartes et mise en page adaptée au mobile (CSS seulement) |
 | **Oxlint** | Détecter les erreurs dans le code |
 
 ---
@@ -57,24 +58,28 @@ Le backend n'est pas encore nécessaire pour afficher la page. Il le deviendra a
 
 ## Architecture
 
-### Aujourd'hui
-
 ```text
 tmp-frontend/
-├── index.html           # page HTML unique, contient <div id="root">
-├── public/              # fichiers servis tels quels (favicon, icônes)
+├── index.html               # page HTML unique, contient <div id="root">
+├── public/                  # fichiers servis tels quels (favicon)
 ├── src/
-│   ├── main.jsx         # point d'entrée : affiche App dans #root
-│   ├── App.jsx          # composant principal
-│   ├── App.css          # styles du composant App
-│   ├── index.css        # styles globaux
-│   └── components/
-│       ├── Header.jsx       # titre de l'application
-│       ├── TeacherList.jsx  # section « Enseignants »
-│       ├── TeacherCard.jsx  # un enseignant
-│       └── Footer.jsx       # liens vers /status et /api
-├── vite.config.js       # configuration de Vite
-├── .oxlintrc.json       # règles d'Oxlint
+│   ├── main.jsx             # point d'entrée : charge Bootstrap et affiche App
+│   ├── App.jsx              # assemble la page
+│   ├── components/          # éléments réutilisables
+│   │   ├── TopBar.jsx       # barre du haut
+│   │   ├── Sidebar.jsx      # colonne de gauche, contient Navigation
+│   │   ├── Navigation.jsx   # liens vers les sections de la page
+│   │   ├── Header.jsx       # titre de l'application
+│   │   ├── TeacherList.jsx  # liste des enseignants
+│   │   ├── TeacherCard.jsx  # un enseignant
+│   │   └── Footer.jsx       # liens vers /status et /api
+│   ├── pages/
+│   │   └── Dashboard.jsx    # tableau de bord et liste des enseignants
+│   ├── data/
+│   │   └── teachers.js      # enseignants d'exemple
+│   └── styles/              # styles globaux, Sidebar et TeacherCard
+├── vite.config.js           # configuration de Vite
+├── .oxlintrc.json           # règles d'Oxlint
 └── package.json
 ```
 
@@ -88,22 +93,17 @@ Les composants s'emboîtent ainsi :
 
 ```text
 App
+├── TopBar
+├── Sidebar
+│   └── Navigation
 ├── Header
-├── TeacherList
-│   └── TeacherCard
+├── Dashboard
+│   └── TeacherList
+│       └── TeacherCard (un par enseignant)
 └── Footer
 ```
 
-### Structure cible
-
-Le dossier `src/` sera complété progressivement (séance 20) :
-
-| Dossier | Contenu prévu |
-| --- | --- |
-| `components/` | Éléments réutilisables (déjà créé), à compléter avec `Navigation` |
-| `pages/` | Écrans de l'application, comme `Dashboard` |
-| `services/` | Appels à l'API |
-| `styles/` | Feuilles de style CSS |
+`TeacherList` parcourt `data/teachers.js` et transmet chaque enseignant à `TeacherCard` avec la prop `teacher`. Ces données ont les mêmes champs que `GET /teachers`. Un dossier `services/` accueillera les appels à l'API.
 
 ---
 
@@ -137,8 +137,9 @@ La liste complète des routes est dans le [README du backend](../tmp-backend/REA
 
 - [x] Projet React créé avec Vite
 - [x] `Header` et `Footer`, titre « Teacher Management Platform »
-- [x] `TeacherList` et `TeacherCard` avec un enseignant d'exemple
-- [ ] `Navigation` et `Dashboard`
+- [x] `TeacherList` et `TeacherCard` avec des données d'exemple
+- [x] `Navigation`, `Dashboard`, `Sidebar` et `TopBar`
+- [x] Mise en page avec Bootstrap
 - [ ] Liste des enseignants chargée depuis l'API
 - [ ] Connexion et déconnexion
 - [ ] Création, modification et suppression pour les `ADMIN`
